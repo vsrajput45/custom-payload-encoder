@@ -69,7 +69,7 @@ describe('Custom Payload Encoder UI & Auth', () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url = String(input);
         if (url.endsWith('/api/health')) {
-          return new Response(JSON.stringify({ status: 'online', app: 'CUSTOM PAYLOAD ENCODER', version: '1.0.0' }));
+          return new Response(JSON.stringify({ status: 'online', app: 'Custom Payload Encoder', version: '1.0.0' }));
         }
         if (url.endsWith('/api/auth/me')) {
           return new Response(
@@ -77,7 +77,7 @@ describe('Custom Payload Encoder UI & Auth', () => {
               signedIn
                 ? {
                     authenticated: true,
-                    user: { id: 1, full_name: 'Lab Researcher', email: 'researcher@lab.local', role: 'Researcher' },
+                    user: { id: 1, full_name: 'Lab Researcher', email: 'researcher@lab.local', role: 'Student' },
                   }
                 : { authenticated: false, user: null },
             ),
@@ -88,7 +88,7 @@ describe('Custom Payload Encoder UI & Auth', () => {
           return new Response(
             JSON.stringify({
               authenticated: true,
-              user: { id: 1, full_name: 'Lab Researcher', email: 'researcher@lab.local', role: 'Researcher' },
+              user: { id: 1, full_name: 'Lab Researcher', email: 'researcher@lab.local', role: 'Student' },
             }),
           );
         }
@@ -104,7 +104,7 @@ describe('Custom Payload Encoder UI & Auth', () => {
                   id: 'lab_marker_basic',
                   name: 'Standard Lab Marker',
                   category: 'Signature Baseline',
-                  description: 'Harmless academic test sample',
+                  description: 'Harmless test sample',
                   content: 'LAB_TEST_MARKER: Test',
                 },
               ],
@@ -120,7 +120,7 @@ describe('Custom Payload Encoder UI & Auth', () => {
                   name: 'LAB_TEST_MARKER',
                   pattern: 'LAB_TEST_MARKER',
                   severity: 'MEDIUM',
-                  category: 'Academic Baseline',
+                  category: 'Lab Baseline',
                   description: 'Primary test marker',
                 },
               ],
@@ -153,26 +153,29 @@ describe('Custom Payload Encoder UI & Auth', () => {
     );
   });
 
-  it('signs in from login page, navigates to encoding lab, and signs out', async () => {
+  it('signs in, opens Encoding Lab directly, encodes Base64, switches to Detection Simulator, and signs out', async () => {
     render(<App />);
-    const fillBtn = await screen.findByRole('button', { name: 'Fill Credentials' });
+    expect(await screen.findByText('Sign in to your lab workspace')).toBeInTheDocument();
+
+    const fillBtn = await screen.findByRole('button', { name: 'Fill' });
     fireEvent.click(fillBtn);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
 
-    expect(await screen.findByText('Welcome to the Cybersecurity Research Laboratory')).toBeInTheDocument();
-    expect(await screen.findByText('LAB ONLINE')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Encoding Lab' })).toBeInTheDocument();
+    expect(await screen.findByText('READY')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Encoding Lab/i }));
-    expect(await screen.findByRole('heading', { name: 'Encoding Laboratory' })).toBeInTheDocument();
-
-    const encodeBtn = await screen.findByRole('button', { name: 'Encode' });
+    const encodeBtn = await screen.findByRole('button', { name: /^Encode/i });
     fireEvent.click(encodeBtn);
     await waitFor(() => {
       expect(screen.getByText('TEFCX1RFU1RfTUFSS0VSOiBUZXN0')).toBeInTheDocument();
     });
 
+    const detectionNavBtns = screen.getAllByRole('button', { name: /Detection Simulator/i });
+    fireEvent.click(detectionNavBtns[0]);
+    expect(await screen.findByRole('heading', { name: 'Detection Simulator' })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: /Sign Out/i }));
-    expect(await screen.findByRole('button', { name: 'Sign In' })).toBeInTheDocument();
+    expect(await screen.findByText('Sign in to your lab workspace')).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, AlertCircle } from 'lucide-react';
+import { AlertCircle, Check, Copy } from 'lucide-react';
 
 interface CopyButtonProps {
   text: string;
@@ -39,23 +39,23 @@ export function CopyButton({
   };
 
   return (
-    <span className="relative inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center">
       <button
         type="button"
         onClick={handleCopy}
         aria-label={ariaLabel}
         data-copied={status === 'copied' ? '' : undefined}
         data-failed={status === 'failed' ? '' : undefined}
-        className={`inline-flex min-h-7 min-w-7 items-center gap-1.5 rounded-lg border border-white/15 bg-[#101827]/85 px-2.5 py-1 text-xs font-medium text-[#EAF2FF] transition hover:border-[#00C8FF]/45 hover:text-[#00C8FF] ${className}`}
+        className={`inline-flex h-8 min-w-8 items-center gap-1.5 rounded-[6px] border border-[#30363D] bg-[#21262D] px-2.5 text-[12px] font-medium text-[#E6EDF3] hover:bg-[#30363D]/70 ${className}`}
       >
         {status === 'copied' ? (
-          <Check className="h-3.5 w-3.5 text-[#18C98B]" aria-hidden="true" />
+          <Check className="h-3.5 w-3.5 text-[#3FB950]" aria-hidden="true" />
         ) : status === 'failed' ? (
-          <AlertCircle className="h-3.5 w-3.5 text-[#FF5263]" aria-hidden="true" />
+          <AlertCircle className="h-3.5 w-3.5 text-[#F85149]" aria-hidden="true" />
         ) : (
-          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+          <Copy className="h-3.5 w-3.5 text-[#8B949E]" aria-hidden="true" />
         )}
-        {label && <span>{status === 'copied' ? 'Copied' : status === 'failed' ? 'Failed' : label}</span>}
+        <span>{status === 'copied' ? 'Copied' : status === 'failed' ? 'Failed' : label}</span>
       </button>
       <span role="status" className="visually-hidden">
         {status === 'copied' ? 'Copied' : status === 'failed' ? 'Copy failed' : ''}

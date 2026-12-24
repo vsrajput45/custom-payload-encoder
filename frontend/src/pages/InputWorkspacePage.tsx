@@ -1,12 +1,5 @@
-import { useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Eraser,
-  FileText,
-  ShieldCheck,
-  Upload,
-} from 'lucide-react';
+import { useRef, useState, type KeyboardEvent } from 'react';
+import { Eraser, ShieldCheck, Upload } from 'lucide-react';
 import { CodePanel } from '../components/CodePanel';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { labApi } from '../services/api';
@@ -44,12 +37,12 @@ export function InputWorkspacePage({
       const res = await labApi.validateSample(sampleText);
       setValidation(res);
       if (res.valid) {
-        onNotify('success', 'Sample Validated', res.message);
+        onNotify('success', 'Input valid', res.message);
       } else {
-        onNotify('warning', 'Validation Warning', res.message);
+        onNotify('warning', 'Validation warning', res.message);
       }
     } catch (err) {
-      onNotify('error', 'Validation Failed', err instanceof Error ? err.message : 'Unknown error');
+      onNotify('error', 'Validation failed', err instanceof Error ? err.message : 'Unknown error');
     } finally {
       setValidating(false);
     }
@@ -62,51 +55,38 @@ export function InputWorkspacePage({
       onChangeSample(res.content, res.filename);
       setValidation({
         valid: true,
-        message: `Uploaded '${res.filename}' (${res.byte_count} bytes) passed text-only safety check.`,
+        message: `Loaded '${res.filename}' (${res.byte_count} bytes).`,
         char_count: res.char_count,
         byte_count: res.byte_count,
         line_count: res.line_count,
         sha256: res.sha256,
       });
-      onNotify('success', 'Text Sample Loaded', `Loaded ${res.filename} safely.`);
+      onNotify('success', 'File loaded', `${res.filename} passed text check.`);
     } catch (err) {
-      onNotify('error', 'Upload Rejected', err instanceof Error ? err.message : 'Invalid file');
+      onNotify('error', 'Upload rejected', err instanceof Error ? err.message : 'Invalid file');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      handleValidate();
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-3 rounded-2xl border border-[#FFB547]/35 bg-[#FFB547]/10 p-4">
-        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#FFB547]" aria-hidden="true" />
-        <div>
-          <p className="text-sm font-semibold text-[#EAF2FF]">
-            Harmless Plain-Text Academic Samples Only
-          </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-[#EAF2FF]/80">
-            This workspace strictly accepts UTF-8 plain text (`.txt` up to 100 KB). Binary headers,
-            executables, shellcode dumps, and operational malware are automatically rejected.
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="glass-panel rounded-2xl p-5 lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <section className="workbench-panel lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#30363D] px-4 py-2.5">
             <div>
-              <label htmlFor="payload-sample-name" className="block text-xs font-medium text-[#8293AA]">
-                Active Sample Label
-              </label>
-              <input
-                id="payload-sample-name"
-                type="text"
-                value={sampleName}
-                onChange={(e) => onChangeSample(sampleText, e.target.value)}
-                className="mt-1 rounded-lg border border-white/15 bg-[#080D18] px-3 py-1.5 text-sm font-medium text-[#EAF2FF] focus:border-[#00C8FF] focus:outline-none"
-              />
+              <h1 className="text-[15px] font-semibold text-[#E6EDF3]">Payload Input</h1>
+              <p className="text-[12px] text-[#8B949E]">
+                Accepts UTF-8 plain text (.txt up to 100 KB) only. Binary files are rejected.
+              </p>
             </div>
-
             <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileInputRef}
@@ -119,113 +99,104 @@ export function InputWorkspacePage({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-[#EAF2FF] transition hover:border-[#00C8FF]/45 hover:text-[#00C8FF]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#30363D] bg-[#21262D] px-3 text-[12px] font-medium text-[#E6EDF3] hover:bg-[#30363D]/70"
               >
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                Upload .TXT
+                <Upload className="h-3.5 w-3.5 text-[#8B949E]" aria-hidden="true" />
+                <span>Upload .txt</span>
               </button>
-
               <button
                 type="button"
                 onClick={handleValidate}
                 disabled={validating}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#18C98B]/40 bg-[#18C98B]/15 px-3 py-1.5 text-xs font-semibold text-[#18C98B] transition hover:bg-[#18C98B]/25 disabled:opacity-60"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[#2F81F7] px-3 text-[12px] font-medium text-white hover:bg-[#388BFD] disabled:opacity-60"
               >
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                {validating ? 'Validating...' : 'Validate Input'}
+                <span>{validating ? 'Checking...' : 'Validate'}</span>
+                <kbd className="ml-1 rounded bg-black/25 px-1 font-mono text-[10px]">Ctrl+Enter</kbd>
               </button>
-
               <button
                 type="button"
                 onClick={() => {
                   if (sampleText.trim()) setConfirmClearOpen(true);
                 }}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#FF5263]/35 bg-[#FF5263]/10 px-3 py-1.5 text-xs font-medium text-[#FF5263] transition hover:bg-[#FF5263]/20"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#30363D] bg-[#21262D] px-3 text-[12px] font-medium text-[#E6EDF3] hover:bg-[#30363D]/70"
               >
-                <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
-                Clear Input
+                <Eraser className="h-3.5 w-3.5 text-[#8B949E]" aria-hidden="true" />
+                <span>Clear</span>
               </button>
             </div>
           </div>
 
-          <div className="mt-4">
-            <label htmlFor="payload-editor" className="mb-1.5 block text-xs font-medium text-[#8293AA]">
-              Plain-Text Research Sample Editor
-            </label>
+          <div className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <label htmlFor="payload-sample-name" className="text-[12px] text-[#8B949E]">
+                  Label:
+                </label>
+                <input
+                  id="payload-sample-name"
+                  type="text"
+                  value={sampleName}
+                  onChange={(e) => onChangeSample(sampleText, e.target.value)}
+                  className="h-8 rounded-[6px] border border-[#30363D] bg-[#010409] px-2.5 text-[13px] text-[#E6EDF3]"
+                />
+              </div>
+              <span className="font-mono text-[11px] text-[#8B949E]">
+                {charCount} chars · {byteCount} B · {lineCount} lines
+              </span>
+            </div>
+
             <textarea
               id="payload-editor"
-              rows={9}
+              aria-label="Plain-text sample editor"
+              rows={8}
               value={sampleText}
+              onKeyDown={handleKeyDown}
               onChange={(e) => {
                 onChangeSample(e.target.value, sampleName);
                 setValidation(null);
               }}
-              placeholder="Enter harmless plain-text sample (e.g., LAB_TEST_MARKER: Controlled verification string)..."
-              className="w-full rounded-xl border border-white/15 bg-[#080D18]/95 p-4 font-mono text-sm leading-relaxed text-[#EAF2FF] placeholder-[#8293AA]/50 focus:border-[#00C8FF] focus:outline-none"
+              placeholder="Enter a harmless test string (for example: LAB_TEST_MARKER)..."
+              className="w-full rounded-[6px] border border-[#30363D] bg-[#010409] p-3 font-mono text-[13px] leading-relaxed text-[#E6EDF3] placeholder-[#8B949E]/60"
             />
-          </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#101827]/70 px-4 py-2.5 font-mono text-xs">
-            <div className="flex flex-wrap gap-5">
-              <span>
-                Characters: <strong className="text-[#00C8FF]">{charCount.toLocaleString()}</strong>
-              </span>
-              <span>
-                UTF-8 Bytes: <strong className="text-[#3978FF]">{byteCount.toLocaleString()}</strong>
-              </span>
-              <span>
-                Lines: <strong className="text-[#8B5CF6]">{lineCount}</strong>
-              </span>
-            </div>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => onNavigate('encoding')}
-                className="text-[#00C8FF] hover:underline"
-              >
-                Send to Encoding →
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('obfuscation')}
-                className="text-[#8B5CF6] hover:underline"
-              >
-                Send to Obfuscation →
-              </button>
-            </div>
-          </div>
-
-          {validation && (
-            <div
-              className={`mt-3 flex items-start gap-2.5 rounded-xl border p-3 text-xs ${
-                validation.valid
-                  ? 'border-[#18C98B]/40 bg-[#18C98B]/10 text-[#18C98B]'
-                  : 'border-[#FF5263]/40 bg-[#FF5263]/10 text-[#FF5263]'
-              }`}
-            >
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{validation.message}</p>
-                <p className="mt-0.5 truncate font-mono text-[11px] text-[#EAF2FF]/75">
-                  SHA-256: {validation.sha256}
-                </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('encoding')}
+                  className="text-[#2F81F7] hover:underline"
+                >
+                  Open in Encoding Lab →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('obfuscation')}
+                  className="text-[#2F81F7] hover:underline"
+                >
+                  Open in Obfuscation Lab →
+                </button>
               </div>
             </div>
-          )}
-        </div>
 
-        <div className="glass-panel rounded-2xl p-5">
-          <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-[#00C8FF]" aria-hidden="true" />
-            <h2 className="font-display text-base font-semibold text-[#EAF2FF]">
-              Predefined Harmless Samples
-            </h2>
+            {validation && (
+              <div className="rounded-[6px] border border-[#30363D] bg-[#010409] px-3 py-2 font-mono text-[12px]">
+                <p className={validation.valid ? 'text-[#3FB950]' : 'text-[#F85149]'}>
+                  {validation.message}
+                </p>
+                <p className="mt-0.5 truncate text-[#8B949E]">SHA-256: {validation.sha256}</p>
+              </div>
+            )}
           </div>
-          <p className="mt-1 text-xs text-[#8293AA]">
-            Select an academic test sample to load it into the laboratory workspace.
+        </section>
+
+        <section className="workbench-panel p-4">
+          <h2 className="text-[14px] font-semibold text-[#E6EDF3]">Harmless Test Samples</h2>
+          <p className="mt-0.5 text-[12px] text-[#8B949E]">
+            Click a sample to load it into the editor.
           </p>
 
-          <ul className="mt-4 space-y-2.5">
+          <ul className="mt-3 space-y-2">
             {predefinedSamples.map((s) => {
               const selected = sampleText === s.content;
               return (
@@ -235,51 +206,45 @@ export function InputWorkspacePage({
                     onClick={() => {
                       onChangeSample(s.content, s.name);
                       setValidation(null);
-                      onNotify('info', 'Sample Loaded', `Active sample: ${s.name}`);
+                      onNotify('info', 'Sample loaded', s.name);
                     }}
-                    className={`w-full rounded-xl border p-3 text-left transition ${
+                    className={`w-full rounded-[6px] border p-2.5 text-left ${
                       selected
-                        ? 'border-[#00C8FF]/55 bg-[#00C8FF]/10'
-                        : 'border-white/10 bg-[#080D18]/60 hover:border-[#3978FF]/40 hover:bg-[#101827]'
+                        ? 'border-[#2F81F7] bg-[#21262D]'
+                        : 'border-[#30363D] bg-[#0D1117] hover:bg-[#1C2128]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#EAF2FF]">{s.name}</span>
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[#00C8FF]">
-                        {s.category}
-                      </span>
+                      <span className="text-[13px] font-medium text-[#E6EDF3]">{s.name}</span>
+                      <span className="font-mono text-[11px] text-[#8B949E]">{s.category}</span>
                     </div>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#8293AA]">
-                      {s.description}
-                    </p>
+                    <p className="mt-1 text-[11px] text-[#8B949E]">{s.description}</p>
                   </button>
                 </li>
               );
             })}
           </ul>
-        </div>
+        </section>
       </div>
 
       <CodePanel
-        title="Original Content Preview"
-        badge="PLAIN-TEXT INPUT"
+        title="Input Preview"
         code={sampleText}
         downloadName="original_sample.txt"
-        showCursor
-        onCopySuccess={() => onNotify('success', 'Copied', 'Original sample copied to clipboard.')}
+        onCopySuccess={() => onNotify('success', 'Copied', 'Input copied to clipboard.')}
       />
 
       <ConfirmDialog
         open={confirmClearOpen}
-        title="Clear Payload Input?"
-        description="This will remove the current text from the sample editor. Saved experiments in SQLite will not be affected."
-        confirmLabel="Clear Sample"
-        cancelLabel="Keep Text"
+        title="Clear Input?"
+        description="This clears the sample editor text. Saved experiments are not affected."
+        confirmLabel="Clear"
+        cancelLabel="Cancel"
         onConfirm={() => {
           onChangeSample('', 'Custom Sample');
           setValidation(null);
           setConfirmClearOpen(false);
-          onNotify('info', 'Input Cleared', 'Editor is ready for a new harmless sample.');
+          onNotify('info', 'Cleared', 'Input editor cleared.');
         }}
         onCancel={() => setConfirmClearOpen(false)}
       />

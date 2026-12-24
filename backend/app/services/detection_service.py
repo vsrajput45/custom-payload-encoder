@@ -229,7 +229,7 @@ def run_detection_simulation(
             },
             "representation_evasion_observed": False,
             "analysis_explanation": f"Input rejected by safety guard: {exc}",
-            "disclaimer": "Academic signature-matching simulator only. Does not represent real antivirus, EDR, or firewall bypass.",
+            "disclaimer": "Educational signature-matching simulator only. Works on harmless test strings and does not test real antivirus, EDR, or firewalls.",
             "processing_ms": elapsed_ms,
         }
 
@@ -291,25 +291,25 @@ def run_detection_simulation(
     # Craft clear, accurate academic explanation
     if evasion_observed:
         explanation = (
-            f"Representation shift detected: Path 1 (direct string matching) reported '{p1_state}' "
-            f"because the text representation changed ({recovered_via or 'encoding/obfuscation'}), "
-            f"whereas Path 2 safely normalized/decoded the text via {recovered_via} and reported 'DETECTED'. "
-            "This demonstrates why static signature engines must pair exact matching with safe decoding and normalization."
+            f"Not matched by the simulated signature check in Path 1 ('{p1_state}') "
+            f"because the text format changed ({recovered_via or 'encoding/obfuscation'}). "
+            f"Path 2 decoded the text via {recovered_via} and reported 'DETECTED'. "
+            "This shows why signature checks need decoding and normalization."
         )
     elif p1_state == "DETECTED":
         explanation = (
-            "Harmless test signature(s) matched directly in Path 1 without requiring decoding. "
-            "Static string patterns remain directly visible in the submitted representation."
+            "Harmless test signature(s) matched directly in Path 1 without decoding. "
+            "The test marker stays visible in the submitted text."
         )
     elif p2_state_val == "UNABLE TO INSPECT":
         explanation = (
             "Path 1 did not match static signatures on the hexadecimal XOR output, and Path 2 marked the sample "
-            "'UNABLE TO INSPECT' because keyed XOR transformation cannot be reversed without supplying the key."
+            "'UNABLE TO INSPECT' because keyed XOR cannot be reversed without the key."
         )
     else:
         explanation = (
-            "Neither Path 1 nor Path 2 matched any predefined harmless laboratory signatures. "
-            "The submitted text does not appear to contain any monitored academic test marker."
+            "Neither Path 1 nor Path 2 matched any predefined harmless test signatures. "
+            "The submitted text does not contain any monitored test marker."
         )
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000, 3)
@@ -319,6 +319,6 @@ def run_detection_simulation(
         "path2_decoding_assisted": path2_result,
         "representation_evasion_observed": evasion_observed,
         "analysis_explanation": explanation,
-        "disclaimer": "Controlled academic simulation only. Results reflect predefined harmless text signatures, not real antivirus, EDR, IPS, or firewall behavior.",
+        "disclaimer": "Educational lab simulation only. Uses harmless test strings and does not test real antivirus, EDR, IPS, or firewall software.",
         "processing_ms": elapsed_ms,
     }

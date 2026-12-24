@@ -1,30 +1,37 @@
 import type { DetectionState } from '../types/lab';
 
 interface StatusBadgeProps {
-  status: DetectionState | 'VERIFIED' | 'FAILED' | 'DISPLAY-ONLY' | string;
+  status: DetectionState | 'VERIFIED' | 'FAILED' | 'DISPLAY-ONLY' | 'READY' | string;
 }
 
 export function StatusBadge({ status }: StatusBadgeProps) {
-  let style = 'border-[#8293AA]/35 bg-[#8293AA]/10 text-[#8293AA]';
+  let dotColor = 'bg-[#8B949E]';
+  let textColor = 'text-[#8B949E]';
 
   if (status === 'DETECTED' || status === 'FAILED') {
-    style = 'border-[#FF5263]/45 bg-[#FF5263]/15 text-[#FF5263]';
-  } else if (status === 'NOT DETECTED' || status === 'VERIFIED' || status === 'PASSED') {
-    style = 'border-[#18C98B]/45 bg-[#18C98B]/15 text-[#18C98B]';
+    dotColor = 'bg-[#F85149]';
+    textColor = 'text-[#F85149]';
+  } else if (
+    status === 'NOT DETECTED' ||
+    status === 'VERIFIED' ||
+    status === 'PASSED' ||
+    status === 'READY' ||
+    status === 'COMPLETED'
+  ) {
+    dotColor = 'bg-[#3FB950]';
+    textColor = 'text-[#3FB950]';
   } else if (status === 'PARTIALLY MATCHED') {
-    style = 'border-[#FFB547]/45 bg-[#FFB547]/15 text-[#FFB547]';
-  } else if (status === 'UNABLE TO INSPECT') {
-    style = 'border-[#8B5CF6]/45 bg-[#8B5CF6]/15 text-[#C4B5FD]';
+    dotColor = 'bg-[#D29922]';
+    textColor = 'text-[#D29922]';
   } else if (status === 'DISPLAY-ONLY') {
-    style = 'border-[#00C8FF]/45 bg-[#00C8FF]/15 text-[#00C8FF]';
+    dotColor = 'bg-[#2F81F7]';
+    textColor = 'text-[#E6EDF3]';
   }
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wide ${style}`}
-    >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-      {status}
+    <span className={`inline-flex items-center gap-1.5 font-mono text-[12px] font-medium ${textColor}`}>
+      <span className={`h-2 w-2 shrink-0 rounded-full ${dotColor}`} aria-hidden="true" />
+      <span>{status}</span>
     </span>
   );
 }

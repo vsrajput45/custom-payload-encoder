@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, GitCompareArrows, RefreshCw, Save } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { RefreshCw, Save } from 'lucide-react';
 import { CodePanel } from '../components/CodePanel';
 import { StatusBadge } from '../components/StatusBadge';
 import { labApi } from '../services/api';
@@ -50,7 +49,7 @@ export function ComparativePage({
       });
       setComparison(res);
     } catch (err) {
-      onNotify('error', 'Comparison Failed', err instanceof Error ? err.message : 'Failed');
+      onNotify('error', 'Comparison failed', err instanceof Error ? err.message : 'Failed');
     } finally {
       setLoading(false);
     }
@@ -83,29 +82,22 @@ export function ComparativePage({
         metadata: xorKey ? { xor_key: xorKey } : {},
       });
       onExperimentSaved();
-      onNotify('success', 'Comparison Saved', `Stored as ${saved.experiment_code}.`);
+      onNotify('success', 'Saved', `Saved as ${saved.experiment_code}.`);
     } catch (err) {
-      onNotify('error', 'Save Failed', err instanceof Error ? err.message : 'Failed');
+      onNotify('error', 'Save failed', err instanceof Error ? err.message : 'Failed');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="glass-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#00C8FF]/15 text-[#00C8FF]">
-            <GitCompareArrows className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="font-display text-base font-semibold text-[#EAF2FF]">
-              Side-by-Side Representation Comparison
-            </h2>
-            <p className="text-xs text-[#8293AA]">
-              Active Technique: <span className="font-mono text-[#00C8FF]">{effectiveTechnique}</span>
-            </p>
-          </div>
+    <div className="space-y-4">
+      <section className="workbench-panel flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+        <div>
+          <h1 className="text-[15px] font-semibold text-[#E6EDF3]">Comparative Analysis</h1>
+          <p className="text-[12px] text-[#8B949E]">
+            Active technique: <span className="font-mono text-[#E6EDF3]">{effectiveTechnique}</span>
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -113,162 +105,148 @@ export function ComparativePage({
             type="button"
             disabled={loading}
             onClick={runCompare}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-[#EAF2FF] hover:border-[#00C8FF]/45"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#30363D] bg-[#21262D] px-3 text-[12px] font-medium text-[#E6EDF3] hover:bg-[#30363D]/70"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            Refresh Diff
+            <RefreshCw className={`h-3.5 w-3.5 text-[#8B949E] ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>Refresh</span>
           </button>
           <button
             type="button"
             disabled={saving || !comparison}
             onClick={handleSave}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#18C98B] px-3.5 py-2 text-xs font-semibold text-[#080D18] hover:brightness-110 disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[#2F81F7] px-3 text-[12px] font-medium text-white hover:bg-[#388BFD] disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
-            Save to Experiment History
+            <span>Save Experiment</span>
           </button>
         </div>
-      </div>
+      </section>
 
       {comparison && (
-        <div className="glass-panel rounded-2xl p-5">
-          <h3 className="font-display text-sm font-semibold text-[#EAF2FF]">
-            Visual Transformation &amp; Inspection Pipeline
-          </h3>
-          <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-            {comparison.pipeline_stages.map((st, idx) => (
-              <div key={st.stage} className="flex flex-1 items-center gap-2">
-                <motion.div
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.06 }}
-                  className="flex-1 rounded-xl border border-white/10 bg-[#080D18]/80 p-3"
-                >
-                  <p className="font-mono text-[11px] font-semibold text-[#00C8FF]">{st.stage}</p>
-                  <div className="mt-1.5">
-                    <StatusBadge status={st.status} />
-                  </div>
-                  <p className="mt-1.5 truncate text-[11px] text-[#8293AA]">{st.detail}</p>
-                </motion.div>
-                {idx < comparison.pipeline_stages.length - 1 && (
-                  <ArrowRight className="hidden h-4 w-4 shrink-0 text-[#8293AA] lg:block" aria-hidden="true" />
-                )}
+        <section className="workbench-panel p-4">
+          <h2 className="text-[13px] font-semibold text-[#E6EDF3]">Processing Pipeline</h2>
+          <div className="mt-2.5 grid grid-cols-1 gap-2 md:grid-cols-5">
+            {comparison.pipeline_stages.map((st) => (
+              <div
+                key={st.stage}
+                className="rounded-[6px] border border-[#30363D] bg-[#0D1117] p-2.5"
+              >
+                <p className="font-mono text-[11px] font-medium text-[#8B949E]">{st.stage}</p>
+                <div className="mt-1">
+                  <StatusBadge status={st.status} />
+                </div>
+                <p className="mt-1 truncate text-[11px] text-[#8B949E]">{st.detail}</p>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <CodePanel
-          title="Original Plain-Text Sample"
-          badge={comparison ? `${comparison.original_length} CHARS / ${comparison.original_bytes} B` : undefined}
+          title="Original Input"
           code={originalText}
-          onCopySuccess={() => onNotify('success', 'Copied', 'Original sample copied.')}
+          onCopySuccess={() => onNotify('success', 'Copied', 'Original text copied.')}
         />
         <CodePanel
           title={`Transformed (${effectiveTechnique})`}
-          badge={comparison ? `${comparison.transformed_length} CHARS / ${comparison.transformed_bytes} B` : undefined}
           code={effectiveTransformed}
-          showCursor
           onCopySuccess={() => onNotify('success', 'Copied', 'Transformed output copied.')}
         />
       </div>
 
       {comparison && (
-        <div className="glass-panel rounded-2xl p-5">
-          <h3 className="font-display text-sm font-semibold text-[#EAF2FF]">
-            Comparative Parameter Matrix
-          </h3>
+        <section className="workbench-panel p-4">
+          <h2 className="text-[14px] font-semibold text-[#E6EDF3]">Comparison Matrix</h2>
           <div
             tabIndex={0}
             role="region"
             aria-labelledby="compare-matrix-caption"
-            className="table-wrapper mt-3"
+            className="table-wrapper mt-2"
           >
-            <table className="lab-table text-left text-xs">
+            <table className="lab-table text-left text-[12px]">
               <caption id="compare-matrix-caption" className="visually-hidden">
-                Side-by-side comparison parameters between original and transformed samples
+                Comparison between original and transformed samples
               </caption>
               <thead>
-                <tr className="text-[#8293AA]">
-                  <th scope="col" className="px-3 py-2.5 font-medium">Parameter</th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">Original</th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">Transformed</th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">Indicator / Delta</th>
+                <tr className="text-[11px] uppercase text-[#8B949E]">
+                  <th scope="col" className="px-2.5 py-2 font-medium">Metric</th>
+                  <th scope="col" className="px-2.5 py-2 font-medium">Original</th>
+                  <th scope="col" className="px-2.5 py-2 font-medium">Transformed</th>
+                  <th scope="col" className="px-2.5 py-2 font-medium">Delta / Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 font-mono">
-                <tr>
-                  <th scope="row" className="px-3 py-2.5 font-sans font-medium text-[#EAF2FF]">
-                    Content / Character Count
+              <tbody className="divide-y divide-[#30363D] font-mono">
+                <tr className="h-9 hover:bg-[#1C2128]">
+                  <th scope="row" className="px-2.5 py-1.5 font-sans font-medium text-[#E6EDF3]">
+                    Character Count
                   </th>
-                  <td className="px-3 py-2.5 text-[#EAF2FF]">{comparison.original_length}</td>
-                  <td className="px-3 py-2.5 text-[#00C8FF]">{comparison.transformed_length}</td>
-                  <td className="px-3 py-2.5 text-[#FFB547]">
+                  <td className="px-2.5 py-1.5 text-[#E6EDF3]">{comparison.original_length}</td>
+                  <td className="px-2.5 py-1.5 text-[#E6EDF3]">{comparison.transformed_length}</td>
+                  <td className="px-2.5 py-1.5 text-[#D29922]">
                     {comparison.length_delta >= 0 ? `+${comparison.length_delta}` : comparison.length_delta} chars ({comparison.length_ratio}x)
                   </td>
                 </tr>
-                <tr>
-                  <th scope="row" className="px-3 py-2.5 font-sans font-medium text-[#EAF2FF]">
-                    UTF-8 Byte Count
+                <tr className="h-9 hover:bg-[#1C2128]">
+                  <th scope="row" className="px-2.5 py-1.5 font-sans font-medium text-[#E6EDF3]">
+                    UTF-8 Byte Size
                   </th>
-                  <td className="px-3 py-2.5 text-[#EAF2FF]">{comparison.original_bytes} B</td>
-                  <td className="px-3 py-2.5 text-[#3978FF]">{comparison.transformed_bytes} B</td>
-                  <td className="px-3 py-2.5 text-[#FFB547]">
-                    {comparison.byte_delta >= 0 ? `+${comparison.byte_delta}` : comparison.byte_delta} bytes
+                  <td className="px-2.5 py-1.5 text-[#E6EDF3]">{comparison.original_bytes} B</td>
+                  <td className="px-2.5 py-1.5 text-[#E6EDF3]">{comparison.transformed_bytes} B</td>
+                  <td className="px-2.5 py-1.5 text-[#D29922]">
+                    {comparison.byte_delta >= 0 ? `+${comparison.byte_delta}` : comparison.byte_delta} B
                   </td>
                 </tr>
-                <tr>
-                  <th scope="row" className="px-3 py-2.5 font-sans font-medium text-[#EAF2FF]">
-                    Transformation Technique
+                <tr className="h-9 hover:bg-[#1C2128]">
+                  <th scope="row" className="px-2.5 py-1.5 font-sans font-medium text-[#E6EDF3]">
+                    Technique
                   </th>
-                  <td className="px-3 py-2.5 text-[#8293AA]">Plaintext</td>
-                  <td className="px-3 py-2.5 text-[#EAF2FF]">{comparison.technique}</td>
-                  <td className="px-3 py-2.5">
+                  <td className="px-2.5 py-1.5 text-[#8B949E]">Plaintext</td>
+                  <td className="px-2.5 py-1.5 text-[#E6EDF3]">{comparison.technique}</td>
+                  <td className="px-2.5 py-1.5">
                     <StatusBadge status={comparison.reversibility_verified ? 'VERIFIED' : 'FAILED'} />
                   </td>
                 </tr>
-                <tr>
-                  <th scope="row" className="px-3 py-2.5 font-sans font-medium text-[#EAF2FF]">
-                    Path 1 Direct Detection
+                <tr className="h-9 hover:bg-[#1C2128]">
+                  <th scope="row" className="px-2.5 py-1.5 font-sans font-medium text-[#E6EDF3]">
+                    Path 1 Direct Match
                   </th>
-                  <td className="px-3 py-2.5">
+                  <td className="px-2.5 py-1.5">
                     <StatusBadge status={comparison.original_detection} />
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td className="px-2.5 py-1.5">
                     <StatusBadge status={comparison.path1_detection} />
                   </td>
-                  <td className="px-3 py-2.5 text-[#8293AA]">Static matching only</td>
+                  <td className="px-2.5 py-1.5 text-[#8B949E]">Static string check</td>
                 </tr>
-                <tr>
-                  <th scope="row" className="px-3 py-2.5 font-sans font-medium text-[#EAF2FF]">
-                    Path 2 Decoding-Assisted
+                <tr className="h-9 hover:bg-[#1C2128]">
+                  <th scope="row" className="px-2.5 py-1.5 font-sans font-medium text-[#E6EDF3]">
+                    Path 2 Decoded Check
                   </th>
-                  <td className="px-3 py-2.5 text-[#8293AA]">Normalized</td>
-                  <td className="px-3 py-2.5">
+                  <td className="px-2.5 py-1.5 text-[#8B949E]">Normalized</td>
+                  <td className="px-2.5 py-1.5">
                     <StatusBadge status={comparison.path2_detection} />
                   </td>
-                  <td className="px-3 py-2.5 text-[#18C98B]">{comparison.processing_ms} ms</td>
+                  <td className="px-2.5 py-1.5 text-[#3FB950]">{comparison.processing_ms} ms</td>
                 </tr>
-                <tr>
-                  <th scope="row" className="px-3 py-2.5 font-sans font-medium text-[#EAF2FF]">
+                <tr className="h-9 hover:bg-[#1C2128]">
+                  <th scope="row" className="px-2.5 py-1.5 font-sans font-medium text-[#E6EDF3]">
                     SHA-256 Digest
                   </th>
-                  <td className="max-w-48 truncate px-3 py-2.5 text-[11px] text-[#8293AA]">
+                  <td className="max-w-44 truncate px-2.5 py-1.5 text-[11px] text-[#8B949E]">
                     {comparison.original_sha256}
                   </td>
-                  <td className="max-w-48 truncate px-3 py-2.5 text-[11px] text-[#00C8FF]">
+                  <td className="max-w-44 truncate px-2.5 py-1.5 text-[11px] text-[#E6EDF3]">
                     {comparison.transformed_sha256}
                   </td>
-                  <td className="px-3 py-2.5 text-[#18C98B]">
-                    {comparison.original_sha256 === comparison.transformed_sha256 ? 'IDENTICAL' : 'MUTATED'}
+                  <td className="px-2.5 py-1.5 text-[#8B949E]">
+                    {comparison.original_sha256 === comparison.transformed_sha256 ? 'IDENTICAL' : 'CHANGED'}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

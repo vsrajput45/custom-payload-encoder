@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef } from 'react';
-import { AlertTriangle } from 'lucide-react';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -62,42 +61,29 @@ export function ConfirmDialog({
         dialogRef.current?.close('cancel');
       }}
     >
-      <div className="flex items-start gap-3.5">
-        <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
-            destructive
-              ? 'border-[#FF5263]/40 bg-[#FF5263]/15 text-[#FF5263]'
-              : 'border-[#00C8FF]/40 bg-[#00C8FF]/15 text-[#00C8FF]'
-          }`}
-        >
-          <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <div className="flex-1">
-          <h1 id={titleId} className="font-display text-lg font-semibold text-[#EAF2FF]">
-            {title}
-          </h1>
-          <p id={descId} className="mt-1.5 text-sm leading-relaxed text-[#8293AA]">
-            {description}
-          </p>
-        </div>
-      </div>
+      <h1 id={titleId} className="text-[15px] font-semibold text-[#E6EDF3]">
+        {title}
+      </h1>
+      <p id={descId} className="mt-1.5 text-[13px] leading-relaxed text-[#8B949E]">
+        {description}
+      </p>
 
-      <form method="dialog" className="mt-6 flex items-center justify-end gap-2.5">
+      <form method="dialog" className="mt-5 flex items-center justify-end gap-2">
         <button
           type="submit"
           value="cancel"
           autoFocus
-          className="inline-flex min-h-9 items-center rounded-lg border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-[#EAF2FF] transition hover:bg-white/10"
+          className="inline-flex h-8 items-center rounded-[6px] border border-[#30363D] bg-[#21262D] px-3 text-[13px] font-medium text-[#E6EDF3] hover:bg-[#30363D]/60"
         >
           {cancelLabel}
         </button>
         <button
           type="submit"
           value="confirm"
-          className={`inline-flex min-h-9 items-center rounded-lg px-4 py-2 text-sm font-semibold transition ${
+          className={`inline-flex h-8 items-center rounded-[6px] px-3 text-[13px] font-medium text-white ${
             destructive
-              ? 'bg-[#FF5263] text-white hover:bg-[#FF5263]/90'
-              : 'bg-[#00C8FF] text-[#080D18] hover:bg-[#00C8FF]/90'
+              ? 'bg-[#F85149] hover:bg-[#F85149]/90'
+              : 'bg-[#2F81F7] hover:bg-[#388BFD]'
           }`}
         >
           {confirmLabel}

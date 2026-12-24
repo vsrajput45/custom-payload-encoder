@@ -3,8 +3,8 @@
 import os
 from pathlib import Path
 
-APP_NAME = "CUSTOM PAYLOAD ENCODER"
-APP_SUBTITLE = "Cybersecurity Research & Obfuscation Analysis Laboratory"
+APP_NAME = "Custom Payload Encoder"
+APP_SUBTITLE = "Unified Mentor Cybersecurity Internship Lab Project"
 APP_VERSION = "1.0.0"
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # custom-payload-encoder/
@@ -32,28 +32,28 @@ PREDEFINED_SAMPLES = [
         "id": "beacon_telemetry",
         "name": "Simulated Telemetry Header",
         "category": "Network Telemetry",
-        "description": "Harmless structured telemetry message containing a monitored research identifier.",
+        "description": "Harmless structured telemetry message containing a monitored test identifier.",
         "content": "HEADER=RESEARCH_BEACON_SAMPLE; ENV=ISOLATED_SANDBOX; STATUS=OK; MODE=SIMULATION",
     },
     {
         "id": "eicar_sim_token",
-        "name": "Academic Simulation Token",
+        "name": "Educational Simulation Token",
         "category": "Detection Study",
-        "description": "Non-executable academic placeholder mimicking how static strings appear in signature rules.",
-        "content": "EICAR_HARMLESS_SIM_TOKEN :: Academic-Only String Representation Study (Non-Executable)",
+        "description": "Non-executable test string showing how static strings appear in signature rules.",
+        "content": "EICAR_HARMLESS_SIM_TOKEN :: Educational-Only String Representation Study (Non-Executable)",
     },
     {
-        "id": "config_placeholder",
-        "name": "Mock Config Placeholder",
+        "id": "config_test_sample",
+        "name": "Sample Config Test String",
         "category": "Configuration Audit",
-        "description": "Simulated non-secret configuration string for testing normalization and case sensitivity.",
-        "content": "service_name = telemetry_collector\ncheck_token = ACAD_PATTERN_ALPHA\nplaceholder_key = CONFIG_SECRET_PLACEHOLDER",
+        "description": "Harmless test string for checking normalization and case sensitivity.",
+        "content": "service_name = telemetry_collector\ncheck_token = ACAD_PATTERN_ALPHA\nsample_key = CONFIG_SECRET_PLACEHOLDER",
     },
     {
         "id": "multi_marker_doc",
-        "name": "Multi-Marker Research Note",
+        "name": "Multi-Marker Test Note",
         "category": "Comparative Analysis",
-        "description": "Multi-line harmless note combining multiple test markers for partial and full match studies.",
+        "description": "Multi-line harmless note combining multiple test markers for partial and full match checks.",
         "content": "Experiment Log Entry\nMarker A: LAB_TEST_MARKER\nMarker B: TELEMETRY_LAB_STRING\nNote: Safe plain text for encoding and obfuscation trials.",
     },
 ]
@@ -66,7 +66,7 @@ TEST_SIGNATURES = [
         "pattern": "LAB_TEST_MARKER",
         "severity": "MEDIUM",
         "category": "Academic Baseline",
-        "description": "Primary harmless laboratory marker for demonstrating static string matching.",
+        "description": "Primary harmless test marker for demonstrating static string matching.",
     },
     {
         "id": "SIG-002",
@@ -82,7 +82,7 @@ TEST_SIGNATURES = [
         "pattern": "RESEARCH_BEACON_SAMPLE",
         "severity": "MEDIUM",
         "category": "Telemetry Pattern",
-        "description": "Simulated telemetry beacon keyword used in controlled inspection labs.",
+        "description": "Harmless test identifier used in controlled inspection exercises.",
     },
     {
         "id": "SIG-004",
@@ -98,7 +98,7 @@ TEST_SIGNATURES = [
         "pattern": "CONFIG_SECRET_PLACEHOLDER",
         "severity": "HIGH",
         "category": "Credential Hygiene Sim",
-        "description": "Harmless mock credential placeholder for static policy scanning simulations.",
+        "description": "Harmless test key string for static policy rule simulation.",
     },
     {
         "id": "SIG-006",

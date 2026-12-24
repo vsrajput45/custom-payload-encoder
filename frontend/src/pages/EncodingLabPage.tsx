@@ -1,22 +1,15 @@
-import { useState } from 'react';
-import {
-  ArrowLeftRight,
-  Binary,
-  CheckCircle2,
-  KeyRound,
-  Lock,
-  RotateCcw,
-  Save,
-  ShieldAlert,
-} from 'lucide-react';
+import { useState, type KeyboardEvent } from 'react';
+import { Eraser, Play, RotateCcw, Save, ShieldAlert } from 'lucide-react';
 import { CodePanel } from '../components/CodePanel';
 import { StatusBadge } from '../components/StatusBadge';
 import { labApi } from '../services/api';
-import type { NavSection, TransformResponse } from '../types/lab';
+import type { NavSection, PredefinedSample, TransformResponse } from '../types/lab';
 
 interface EncodingLabPageProps {
   sampleText: string;
   sampleName: string;
+  predefinedSamples: PredefinedSample[];
+  onChangeSample: (text: string, name?: string) => void;
   onResultReady: (res: {
     originalText: string;
     transformedText: string;
@@ -36,6 +29,8 @@ type EngineId = 'Base64' | 'XOR' | 'ROT13';
 export function EncodingLabPage({
   sampleText,
   sampleName,
+  predefinedSamples,
+  onChangeSample,
   onResultReady,
   onExperimentSaved,
   onNavigate,
@@ -50,10 +45,12 @@ export function EncodingLabPage({
   const [result, setResult] = useState<TransformResponse | null>(null);
 
   const effectiveInput = useCustomInput ? customInput : sampleText;
+  const inputChars = effectiveInput.length;
+  const inputBytes = new TextEncoder().encode(effectiveInput).length;
 
   const runEngine = async (engine: EngineId, operation: 'encode' | 'decode') => {
     if (!effectiveInput.trim()) {
-      onNotify('warning', 'Empty Input', 'Provide a harmless text sample before transforming.');
+      onNotify('warning', 'Empty input', 'Enter a harmless test string first.');
       return;
     }
     setActiveEngine(engine);
@@ -79,13 +76,20 @@ export function EncodingLabPage({
       });
       onNotify(
         'success',
-        `${engine} ${operation === 'encode' ? 'Transformed' : 'Reversed'}`,
-        `Reversibility verified in ${res.processing_ms} ms.`,
+        `${engine} ${operation === 'encode' ? 'encoded' : 'decoded'}`,
+        `${res.processing_ms} ms · round-trip check passed.`,
       );
     } catch (err) {
-      onNotify('error', `${engine} Error`, err instanceof Error ? err.message : 'Operation failed');
+      onNotify('error', `${engine} error`, err instanceof Error ? err.message : 'Operation failed');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleShortcut = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      runEngine(activeEngine, 'encode');
     }
   };
 
@@ -106,313 +110,266 @@ export function EncodingLabPage({
         metadata: result.technique === 'XOR' ? { xor_key: xorKey, ...result.metadata } : result.metadata,
       });
       onExperimentSaved();
-      onNotify('success', 'Experiment Saved', `Recorded as ${saved.experiment_code} in SQLite.`);
+      onNotify('success', 'Saved', `Saved as ${saved.experiment_code}.`);
     } catch (err) {
-      onNotify('error', 'Save Failed', err instanceof Error ? err.message : 'Unable to save');
+      onNotify('error', 'Save failed', err instanceof Error ? err.message : 'Unable to save');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div
-          className={`glass-panel rounded-2xl p-5 transition ${
-            activeEngine === 'Base64' ? 'border-[#00C8FF]/55 ring-1 ring-[#00C8FF]/30' : ''
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#00C8FF]/15 text-[#00C8FF]">
-                <Binary className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="font-display text-sm font-semibold text-[#EAF2FF]">Base64 Engine</h2>
-                <p className="text-[11px] text-[#8293AA]">RFC 4648 UTF-8 encoding</p>
-              </div>
+    <div className="space-y-4">
+      <section className="workbench-panel">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#30363D] px-4 py-2.5">
+          <div>
+            <h1 className="text-[15px] font-semibold text-[#E6EDF3]">Encoding Lab</h1>
+            <p className="text-[12px] text-[#8B949E]">
+              Base64, keyed XOR hex, and ROT13 reversible transformations on harmless text strings.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {(['Base64', 'XOR', 'ROT13'] as EngineId[]).map((eng) => (
+              <button
+                key={eng}
+                type="button"
+                onClick={() => setActiveEngine(eng)}
+                className={`h-8 rounded-[6px] border px-3 text-[12px] font-medium ${
+                  activeEngine === eng
+                    ? 'border-[#2F81F7] bg-[#2F81F7] text-white'
+                    : 'border-[#30363D] bg-[#21262D] text-[#E6EDF3] hover:bg-[#30363D]/70'
+                }`}
+              >
+                {eng}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setUseCustomInput(false)}
+                className={`h-8 rounded-[6px] border px-2.5 text-[12px] ${
+                  !useCustomInput
+                    ? 'border-[#2F81F7] bg-[#21262D] font-medium text-[#E6EDF3]'
+                    : 'border-[#30363D] bg-[#0D1117] text-[#8B949E]'
+                }`}
+              >
+                Workspace Input
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setUseCustomInput(true);
+                  if (!customInput && result?.output_text) {
+                    setCustomInput(result.output_text);
+                  }
+                }}
+                className={`h-8 rounded-[6px] border px-2.5 text-[12px] ${
+                  useCustomInput
+                    ? 'border-[#2F81F7] bg-[#21262D] font-medium text-[#E6EDF3]'
+                    : 'border-[#30363D] bg-[#0D1117] text-[#8B949E]'
+                }`}
+              >
+                Decode / Manual Buffer
+              </button>
+
+              {!useCustomInput && predefinedSamples.length > 0 && (
+                <select
+                  aria-label="Load test sample"
+                  value={predefinedSamples.find((s) => s.content === sampleText)?.id ?? ''}
+                  onChange={(e) => {
+                    const picked = predefinedSamples.find((s) => s.id === e.target.value);
+                    if (picked) onChangeSample(picked.content, picked.name);
+                  }}
+                  className="h-8 rounded-[6px] border border-[#30363D] bg-[#0D1117] px-2.5 text-[12px] text-[#E6EDF3]"
+                >
+                  <option value="">Load test sample...</option>
+                  {predefinedSamples.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveEngine('Base64')}
-              className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-[#8293AA] hover:text-[#EAF2FF]"
-            >
-              {activeEngine === 'Base64' ? 'Active' : 'Select'}
-            </button>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => runEngine('Base64', 'encode')}
-              className="flex-1 rounded-xl bg-[#00C8FF] px-3 py-2 text-xs font-semibold text-[#080D18] transition hover:brightness-110 disabled:opacity-60"
-            >
-              Encode
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => runEngine('Base64', 'decode')}
-              className="flex-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-[#EAF2FF] transition hover:border-[#00C8FF]/45 disabled:opacity-60"
-            >
-              Decode
-            </button>
-          </div>
-        </div>
 
-        <div
-          className={`glass-panel rounded-2xl p-5 transition ${
-            activeEngine === 'XOR' ? 'border-[#3978FF]/55 ring-1 ring-[#3978FF]/30' : ''
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3978FF]/15 text-[#3978FF]">
-                <KeyRound className="h-4 w-4" aria-hidden="true" />
+            {activeEngine === 'XOR' && (
+              <div className="flex items-center gap-2">
+                <label htmlFor="xor-key-input" className="text-[12px] text-[#8B949E]">
+                  XOR Key:
+                </label>
+                <input
+                  id="xor-key-input"
+                  type="text"
+                  value={xorKey}
+                  onChange={(e) => setXorKey(e.target.value)}
+                  className="h-8 w-44 rounded-[6px] border border-[#30363D] bg-[#010409] px-2.5 font-mono text-[13px] text-[#E6EDF3]"
+                />
               </div>
-              <div>
-                <h2 className="font-display text-sm font-semibold text-[#EAF2FF]">XOR Engine</h2>
-                <p className="text-[11px] text-[#8293AA]">User-key bytewise hex transform</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveEngine('XOR')}
-              className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-[#8293AA] hover:text-[#EAF2FF]"
-            >
-              {activeEngine === 'XOR' ? 'Active' : 'Select'}
-            </button>
-          </div>
-          <div className="mt-3">
-            <label htmlFor="xor-key-input" className="block text-[11px] text-[#8293AA]">
-              User-Defined XOR Key
-            </label>
-            <input
-              id="xor-key-input"
-              type="text"
-              value={xorKey}
-              onChange={(e) => setXorKey(e.target.value)}
-              placeholder="Enter non-empty key..."
-              className="mt-1 w-full rounded-lg border border-white/15 bg-[#080D18] px-2.5 py-1.5 font-mono text-xs text-[#EAF2FF] focus:border-[#3978FF] focus:outline-none"
-            />
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => runEngine('XOR', 'encode')}
-              className="flex-1 rounded-xl bg-[#3978FF] px-3 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
-            >
-              Transform
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => runEngine('XOR', 'decode')}
-              className="flex-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-[#EAF2FF] transition hover:border-[#3978FF]/50 disabled:opacity-60"
-            >
-              Reverse Hex
-            </button>
-          </div>
-        </div>
-
-        <div
-          className={`glass-panel rounded-2xl p-5 transition ${
-            activeEngine === 'ROT13' ? 'border-[#8B5CF6]/55 ring-1 ring-[#8B5CF6]/30' : ''
-          }`}
-        >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#8B5CF6]/15 text-[#8B5CF6]">
-                <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-              </div>
-              <div>
-                <h2 className="font-display text-sm font-semibold text-[#EAF2FF]">ROT13 Engine</h2>
-                <p className="text-[11px] text-[#8293AA]">Self-inverse +13 letter cipher</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveEngine('ROT13')}
-              className="rounded-lg border border-white/15 px-2 py-1 text-[11px] text-[#8293AA] hover:text-[#EAF2FF]"
-            >
-              {activeEngine === 'ROT13' ? 'Active' : 'Select'}
-            </button>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => runEngine('ROT13', 'encode')}
-              className="flex-1 rounded-xl bg-[#8B5CF6] px-3 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
-            >
-              Transform
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => runEngine('ROT13', 'decode')}
-              className="flex-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-[#EAF2FF] transition hover:border-[#8B5CF6]/50 disabled:opacity-60"
-            >
-              Reverse
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="glass-panel rounded-2xl p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#8293AA]">
-              Input Source
-            </span>
-            <button
-              type="button"
-              onClick={() => setUseCustomInput(false)}
-              className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
-                !useCustomInput
-                  ? 'bg-[#00C8FF]/20 text-[#00C8FF]'
-                  : 'bg-white/5 text-[#8293AA] hover:text-[#EAF2FF]'
-              }`}
-            >
-              Workspace Sample ({sampleName})
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setUseCustomInput(true);
-                if (!customInput && result?.output_text) {
-                  setCustomInput(result.output_text);
-                }
-              }}
-              className={`rounded-lg px-3 py-1 text-xs font-medium transition ${
-                useCustomInput
-                  ? 'bg-[#00C8FF]/20 text-[#00C8FF]'
-                  : 'bg-white/5 text-[#8293AA] hover:text-[#EAF2FF]'
-              }`}
-            >
-              Manual / Decode Input
-            </button>
+            )}
           </div>
 
-          {result && (
-            <button
-              type="button"
-              onClick={() => {
-                setUseCustomInput(true);
-                setCustomInput(result.output_text);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1 text-xs text-[#EAF2FF] hover:border-[#00C8FF]/45"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Load Output as Input to Reverse
-            </button>
-          )}
-        </div>
-
-        {useCustomInput ? (
-          <textarea
-            aria-label="Manual encoding or decoding input"
-            rows={4}
-            value={customInput}
-            onChange={(e) => setCustomInput(e.target.value)}
-            placeholder="Paste Base64, XOR Hex, or ROT13 string to reverse..."
-            className="mt-3 w-full rounded-xl border border-white/15 bg-[#080D18] p-3 font-mono text-xs text-[#EAF2FF] focus:border-[#00C8FF] focus:outline-none"
-          />
-        ) : (
-          <div className="mt-3 rounded-xl border border-white/10 bg-[#080D18]/80 p-3 font-mono text-xs text-[#EAF2FF]">
-            {sampleText || 'No sample text active. Visit Payload Input workspace.'}
-          </div>
-        )}
-      </div>
-
-      {result && (
-        <div className="glass-panel space-y-5 rounded-2xl p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-            <div className="flex flex-wrap items-center gap-3">
-              <h3 className="font-display text-lg font-semibold text-[#EAF2FF]">
-                {result.technique} Laboratory Output
-              </h3>
-              <StatusBadge status={result.reversibility_verified ? 'VERIFIED' : 'FAILED'} />
-              <span className="font-mono text-xs text-[#8293AA]">
-                {result.input_length} → {result.output_length} chars ({result.output_bytes} bytes) ·{' '}
-                {result.processing_ms} ms
+          <div className="relative">
+            <div className="mb-1 flex items-center justify-between text-[11px] text-[#8B949E]">
+              <span>
+                {useCustomInput ? 'Manual Input / Decode String' : `Sample: ${sampleName}`}
+              </span>
+              <span className="font-mono">
+                {inputChars} chars · {inputBytes} B
               </span>
             </div>
+            <textarea
+              aria-label="Encoding input text"
+              rows={5}
+              value={effectiveInput}
+              onKeyDown={handleShortcut}
+              onChange={(e) => {
+                if (useCustomInput) {
+                  setCustomInput(e.target.value);
+                } else {
+                  onChangeSample(e.target.value, 'Custom Sample');
+                }
+              }}
+              placeholder="Enter harmless plain text or encoded string to decode..."
+              className="w-full rounded-[6px] border border-[#30363D] bg-[#010409] p-3 font-mono text-[13px] leading-relaxed text-[#E6EDF3] placeholder-[#8B949E]/60"
+            />
+          </div>
 
-            <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                disabled={saving}
-                onClick={handleSaveExperiment}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#18C98B] px-3.5 py-2 text-xs font-semibold text-[#080D18] transition hover:brightness-110 disabled:opacity-60"
+                disabled={loading}
+                onClick={() => runEngine(activeEngine, 'encode')}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[#2F81F7] px-3 text-[13px] font-medium text-white hover:bg-[#388BFD] disabled:opacity-60"
               >
-                <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                {saving ? 'Saving...' : 'Save Experiment'}
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{activeEngine === 'Base64' ? 'Encode' : 'Transform'}</span>
+                <kbd className="ml-1 rounded bg-black/25 px-1 font-mono text-[10px]">Ctrl+Enter</kbd>
               </button>
+
               <button
                 type="button"
-                onClick={() => onNavigate('detection')}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#00C8FF]/40 bg-[#00C8FF]/15 px-3.5 py-2 text-xs font-semibold text-[#00C8FF] transition hover:bg-[#00C8FF]/25"
+                disabled={loading}
+                onClick={() => runEngine(activeEngine, 'decode')}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#30363D] bg-[#21262D] px-3 text-[13px] font-medium text-[#E6EDF3] hover:bg-[#30363D]/70 disabled:opacity-60"
               >
-                <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                Test in Detection Simulator
+                <RotateCcw className="h-3.5 w-3.5 text-[#8B949E]" aria-hidden="true" />
+                <span>
+                  {activeEngine === 'Base64'
+                    ? 'Decode'
+                    : activeEngine === 'XOR'
+                      ? 'Reverse Hex'
+                      : 'Reverse'}
+                </span>
               </button>
+
               <button
                 type="button"
-                onClick={() => onNavigate('compare')}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-[#EAF2FF] transition hover:bg-white/10"
+                onClick={() => {
+                  if (useCustomInput) {
+                    setCustomInput('');
+                  } else {
+                    onChangeSample('', 'Custom Sample');
+                  }
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#30363D] bg-[#21262D] px-3 text-[13px] font-medium text-[#E6EDF3] hover:bg-[#30363D]/70"
               >
-                Side-by-Side Compare
+                <Eraser className="h-3.5 w-3.5 text-[#8B949E]" aria-hidden="true" />
+                <span>Clear</span>
               </button>
             </div>
+
+            {result && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUseCustomInput(true);
+                    setCustomInput(result.output_text);
+                  }}
+                  className="inline-flex h-8 items-center rounded-[6px] border border-[#30363D] bg-[#21262D] px-2.5 text-[12px] text-[#E6EDF3] hover:bg-[#30363D]/70"
+                >
+                  Load Output to Buffer
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleSaveExperiment}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#30363D] bg-[#21262D] px-3 text-[12px] font-medium text-[#E6EDF3] hover:bg-[#30363D]/70"
+                >
+                  <Save className="h-3.5 w-3.5 text-[#3FB950]" aria-hidden="true" />
+                  <span>{saving ? 'Saving...' : 'Save Experiment'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('detection')}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#30363D] bg-[#21262D] px-3 text-[12px] font-medium text-[#2F81F7] hover:bg-[#30363D]/70"
+                >
+                  <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Test in Simulator</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {result ? (
+        <section className="workbench-panel space-y-3 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-3">
+              <h2 className="text-[14px] font-semibold text-[#E6EDF3]">
+                {result.technique} Output ({result.operation})
+              </h2>
+              <StatusBadge status={result.reversibility_verified ? 'VERIFIED' : 'FAILED'} />
+            </div>
+            <span className="font-mono text-[12px] text-[#8B949E]">
+              {result.input_length} → {result.output_length} chars · {result.processing_ms} ms
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <CodePanel
-              title="Before (Input)"
-              badge={`${result.input_length} CHARS`}
-              code={result.original_input}
-              onCopySuccess={() => onNotify('success', 'Copied', 'Input copied to clipboard.')}
-            />
-            <CodePanel
-              title={`After (${result.technique} ${result.operation.toUpperCase()})`}
-              badge={`${result.output_length} CHARS`}
-              code={result.output_text}
-              downloadName={`${result.technique.toLowerCase()}_output.txt`}
-              showCursor
-              onCopySuccess={() => onNotify('success', 'Copied', 'Transformed output copied.')}
-            />
-          </div>
+          <CodePanel
+            title="Transformed Output"
+            badge={result.technique}
+            code={result.output_text}
+            downloadName={`${result.technique.toLowerCase()}_output.txt`}
+            onCopySuccess={() => onNotify('success', 'Copied', 'Transformed output copied.')}
+          />
 
           {result.hex_representation && result.technique !== 'XOR' && (
             <CodePanel
-              title="Hexadecimal Representation"
-              badge="UTF-8 BYTES"
+              title="UTF-8 Hexadecimal Bytes"
               code={result.hex_representation}
-              maxHeightClass="max-h-36"
-              onCopySuccess={() => onNotify('success', 'Copied', 'Hex representation copied.')}
+              maxHeightClass="max-h-32"
+              onCopySuccess={() => onNotify('success', 'Copied', 'Hex output copied.')}
             />
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#18C98B]/30 bg-[#18C98B]/10 p-3.5 text-xs">
-            <div className="flex items-center gap-2 text-[#18C98B]">
-              {result.reversibility_verified ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <Lock className="h-4 w-4 shrink-0 text-[#FF5263]" aria-hidden="true" />
-              )}
-              <span className="font-semibold">
-                Restoration Verification:{' '}
-                {result.reversibility_verified
-                  ? 'Round-trip inverse matches original text byte-for-byte.'
-                  : 'Round-trip mismatch.'}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#30363D] bg-[#010409] px-3 py-2 font-mono text-[12px]">
+            <span className="text-[#8B949E]">
+              Round-trip check:{' '}
+              <span className={result.reversibility_verified ? 'text-[#3FB950]' : 'text-[#F85149]'}>
+                {result.reversibility_verified ? 'Decoded output matches original input' : 'Mismatch'}
               </span>
-            </div>
-            <span className="truncate font-mono text-[11px] text-[#EAF2FF]/80">
-              Verified preview: {result.reversed_preview?.slice(0, 72)}
             </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('compare')}
+              className="text-[#2F81F7] hover:underline"
+            >
+              Open Comparative Analysis →
+            </button>
           </div>
+        </section>
+      ) : (
+        <div className="workbench-panel px-4 py-3 text-[13px] text-[#8B949E]">
+          Select an engine above and press Encode / Transform (or Ctrl+Enter) to view output.
         </div>
       )}
     </div>
