@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Menu, RotateCcw, ShieldCheck } from 'lucide-react';
+import { LogOut, Menu, RotateCcw, ShieldCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { Sidebar } from './components/Sidebar';
@@ -9,12 +9,14 @@ import { ComparativePage } from './pages/ComparativePage';
 import { DetectionLabPage } from './pages/DetectionLabPage';
 import { EncodingLabPage } from './pages/EncodingLabPage';
 import { InputWorkspacePage } from './pages/InputWorkspacePage';
+import { LoginPage } from './pages/LoginPage';
 import { ObfuscationLabPage } from './pages/ObfuscationLabPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { labApi } from './services/api';
 import type {
   AnalyticsResponse,
+  AuthUser,
   NavSection,
   PredefinedSample,
   TestSignature,
@@ -59,6 +61,8 @@ const DEFAULT_SAMPLE =
   'LAB_TEST_MARKER: Authorized academic telemetry verification string [SESSION-001].';
 
 export function App() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [section, setSection] = useState<NavSection>('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -102,25 +106,59 @@ export function App() {
     }
   }, []);
 
+  const loadLabWorkspace = useCallback(async () => {
+    try {
+      const [sRes, sigRes] = await Promise.all([labApi.getSamples(), labApi.getSignatures()]);
+      setSamples(sRes.samples);
+      setSignatures(sigRes.signatures);
+    } catch {
+      // handled by analytics refresh / auth state
+    }
+    await refreshAnalytics();
+  }, [refreshAnalytics]);
+
   useEffect(() => {
     const init = async () => {
       try {
         await labApi.health();
         setBackendOnline(true);
-        const [sRes, sigRes] = await Promise.all([labApi.getSamples(), labApi.getSignatures()]);
-        setSamples(sRes.samples);
-        setSignatures(sigRes.signatures);
+        const authRes = await labApi.me();
+        if (authRes.authenticated && authRes.user) {
+          setUser(authRes.user);
+          await loadLabWorkspace();
+        }
       } catch {
         setBackendOnline(false);
+      } finally {
+        setAuthChecked(true);
       }
-      await refreshAnalytics();
     };
     init();
-  }, [refreshAnalytics]);
+  }, [loadLabWorkspace]);
 
   useEffect(() => {
-    document.title = `${PAGE_META[section].title} | CUSTOM PAYLOAD ENCODER`;
-  }, [section]);
+    document.title = user
+      ? `${PAGE_META[section].title} | CUSTOM PAYLOAD ENCODER`
+      : 'Sign In | CUSTOM PAYLOAD ENCODER';
+  }, [section, user]);
+
+  const handleAuthenticated = async (authedUser: AuthUser) => {
+    setUser(authedUser);
+    setBackendOnline(true);
+    await loadLabWorkspace();
+    notify('success', 'Signed In', `Welcome, ${authedUser.full_name}.`);
+  };
+
+  const handleLogout = async () => {
+    try {
+      await labApi.logout();
+    } catch {
+      // clear client session even if network call fails
+    }
+    setUser(null);
+    setAnalytics(null);
+    setSection('overview');
+  };
 
   const handleRunQuickBaseline = async () => {
     try {
@@ -164,6 +202,25 @@ export function App() {
   };
 
   const meta = PAGE_META[section];
+
+  if (!authChecked) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#080D18] text-[#EAF2FF]">
+        <div className="glass-panel rounded-2xl px-6 py-4 font-mono text-xs text-[#00C8FF]">
+          Initializing laboratory session...
+        </div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <>
+        <LoginPage backendOnline={backendOnline} onAuthenticated={handleAuthenticated} />
+        <ToastCenter toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
+  }
 
   return (
     <div className="relative min-h-screen bg-[#080D18] text-[#EAF2FF]">
@@ -219,7 +276,7 @@ export function App() {
               <div className="flex flex-wrap items-center gap-2.5">
                 <div className="hidden items-center gap-2 rounded-xl border border-white/10 bg-[#101827] px-3 py-1.5 font-mono text-[11px] text-[#8293AA] sm:flex">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#18C98B]" aria-hidden="true" />
-                  <span>Active: {sampleName}</span>
+                  <span>{user.full_name} · {sampleName}</span>
                 </div>
 
                 <button
@@ -229,6 +286,15 @@ export function App() {
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Reset Workspace
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-[#FF5263]/35 bg-[#FF5263]/10 px-3 py-1.5 text-xs font-medium text-[#FF5263] transition hover:bg-[#FF5263]/20"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  Sign Out
                 </button>
               </div>
             </div>

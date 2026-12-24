@@ -11,6 +11,11 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
 from app.core.config import DB_PATH
+from app.services.auth_service import hash_password
+
+
+DEMO_RESEARCHER_EMAIL = "researcher@lab.local"
+DEMO_RESEARCHER_PASSWORD = "LabUser#2026"
 
 
 def get_db_path() -> Path:
@@ -33,6 +38,36 @@ def get_connection(db_path: Optional[Path] = None) -> Iterator[sqlite3.Connectio
 def init_db(db_path: Optional[Path] = None) -> None:
     """Create the experiments table if it does not already exist."""
     with get_connection(db_path) as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'Researcher',
+                created_at TEXT NOT NULL
+            )
+            """
+        )
+        # Seed default laboratory account if users table is empty
+        existing_demo = conn.execute(
+            "SELECT id FROM users WHERE email = ?", (DEMO_RESEARCHER_EMAIL,)
+        ).fetchone()
+        if not existing_demo:
+            conn.execute(
+                """
+                INSERT INTO users (full_name, email, password_hash, role, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    "Lab Researcher",
+                    DEMO_RESEARCHER_EMAIL,
+                    hash_password(DEMO_RESEARCHER_PASSWORD),
+                    "Researcher",
+                    datetime.now(timezone.utc).isoformat(),
+                ),
+            )
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS experiments (
@@ -206,3 +241,39 @@ def clear_experiments(db_path: Optional[Path] = None) -> int:
     with get_connection(db_path) as conn:
         cur = conn.execute("DELETE FROM experiments")
         return cur.rowcount
+
+
+def get_user_by_email(email: str, db_path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    """Retrieve a user record by normalized lowercase email."""
+    init_db(db_path)
+    normalized = email.strip().lower()
+    with get_connection(db_path) as conn:
+        row = conn.execute("SELECT * FROM users WHERE email = ?", (normalized,)).fetchone()
+        return dict(row) if row else None
+
+
+def create_user(
+    full_name: str,
+    email: str,
+    password: str,
+    role: str = "Researcher",
+    db_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Create a new user account in SQLite and return public user fields."""
+    init_db(db_path)
+    normalized = email.strip().lower()
+    created_at = datetime.now(timezone.utc).isoformat()
+    pw_hash = hash_password(password)
+    with get_connection(db_path) as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO users (full_name, email, password_hash, role, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (full_name.strip(), normalized, pw_hash, role, created_at),
+        )
+        row = conn.execute(
+            "SELECT id, full_name, email, role, created_at FROM users WHERE id = ?",
+            (cur.lastrowid,),
+        ).fetchone()
+        return dict(row)

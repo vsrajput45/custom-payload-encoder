@@ -1,5 +1,6 @@
 import type {
   AnalyticsResponse,
+  AuthStateResponse,
   ComparisonResult,
   DetectionResponse,
   ExperimentRecord,
@@ -15,6 +16,7 @@ const API_BASE = '/api';
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${url}`, {
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...(init?.headers ?? {}),
@@ -40,6 +42,25 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 export const labApi = {
   health: () => requestJson<{ status: string; app: string; version: string }>('/health'),
 
+  me: () => requestJson<AuthStateResponse>('/auth/me'),
+
+  login: (email: string, password: string) =>
+    requestJson<AuthStateResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    }),
+
+  register: (full_name: string, email: string, password: string) =>
+    requestJson<AuthStateResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ full_name, email, password }),
+    }),
+
+  logout: () =>
+    requestJson<AuthStateResponse>('/auth/logout', {
+      method: 'POST',
+    }),
+
   getSamples: () => requestJson<{ samples: PredefinedSample[] }>('/samples'),
 
   getSignatures: () => requestJson<{ signatures: TestSignature[] }>('/signatures'),
@@ -55,6 +76,7 @@ export const labApi = {
     formData.append('file', file);
     const res = await fetch(`${API_BASE}/samples/upload`, {
       method: 'POST',
+      credentials: 'include',
       body: formData,
     });
     if (!res.ok) {

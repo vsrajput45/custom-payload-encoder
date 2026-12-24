@@ -53,8 +53,9 @@ const mockAnalytics = {
   activity_log: [],
 };
 
-describe('Custom Payload Encoder UI', () => {
+describe('Custom Payload Encoder UI & Auth', () => {
   beforeEach(() => {
+    let signedIn = false;
     vi.stubGlobal(
       'ResizeObserver',
       class ResizeObserver {
@@ -69,6 +70,31 @@ describe('Custom Payload Encoder UI', () => {
         const url = String(input);
         if (url.endsWith('/api/health')) {
           return new Response(JSON.stringify({ status: 'online', app: 'CUSTOM PAYLOAD ENCODER', version: '1.0.0' }));
+        }
+        if (url.endsWith('/api/auth/me')) {
+          return new Response(
+            JSON.stringify(
+              signedIn
+                ? {
+                    authenticated: true,
+                    user: { id: 1, full_name: 'Lab Researcher', email: 'researcher@lab.local', role: 'Researcher' },
+                  }
+                : { authenticated: false, user: null },
+            ),
+          );
+        }
+        if (url.endsWith('/api/auth/login')) {
+          signedIn = true;
+          return new Response(
+            JSON.stringify({
+              authenticated: true,
+              user: { id: 1, full_name: 'Lab Researcher', email: 'researcher@lab.local', role: 'Researcher' },
+            }),
+          );
+        }
+        if (url.endsWith('/api/auth/logout')) {
+          signedIn = false;
+          return new Response(JSON.stringify({ authenticated: false, user: null }));
         }
         if (url.endsWith('/api/samples')) {
           return new Response(
@@ -127,8 +153,13 @@ describe('Custom Payload Encoder UI', () => {
     );
   });
 
-  it('renders welcome header, online status, and navigates across labs', async () => {
+  it('signs in from login page, navigates to encoding lab, and signs out', async () => {
     render(<App />);
+    const fillBtn = await screen.findByRole('button', { name: 'Fill Credentials' });
+    fireEvent.click(fillBtn);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+
     expect(await screen.findByText('Welcome to the Cybersecurity Research Laboratory')).toBeInTheDocument();
     expect(await screen.findByText('LAB ONLINE')).toBeInTheDocument();
 
@@ -140,5 +171,8 @@ describe('Custom Payload Encoder UI', () => {
     await waitFor(() => {
       expect(screen.getByText('TEFCX1RFU1RfTUFSS0VSOiBUZXN0')).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByRole('button', { name: /Sign Out/i }));
+    expect(await screen.findByRole('button', { name: 'Sign In' })).toBeInTheDocument();
   });
 });

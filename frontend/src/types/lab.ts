@@ -1,3 +1,15 @@
+export interface AuthUser {
+  id: number;
+  full_name: string;
+  email: string;
+  role: string;
+}
+
+export interface AuthStateResponse {
+  authenticated: boolean;
+  user: AuthUser | null;
+}
+
 export type NavSection =
   | 'overview'
   | 'input'

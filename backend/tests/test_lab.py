@@ -151,8 +151,18 @@ def test_api_workflow_experiment_analytics_csv_and_pdf(tmp_path: Path, monkeypat
     from app.services import report_service
     monkeypatch.setattr(report_service, "REPORTS_DIR", tmp_path / "reports")
 
-    # Health & samples
+    # Health works publicly; protected routes require authentication
     assert client.get("/api/health").status_code == 200
+    client.cookies.clear()
+    assert client.get("/api/samples").status_code == 401
+
+    # Sign in with seeded demo researcher credentials
+    login_res = client.post(
+        "/api/auth/login",
+        json={"email": db.DEMO_RESEARCHER_EMAIL, "password": db.DEMO_RESEARCHER_PASSWORD},
+    )
+    assert login_res.status_code == 200
+    assert login_res.json()["authenticated"] is True
     assert len(client.get("/api/samples").json()["samples"]) >= 5
     assert len(client.get("/api/signatures").json()["signatures"]) >= 6
 
@@ -202,3 +212,35 @@ def test_api_workflow_experiment_analytics_csv_and_pdf(tmp_path: Path, monkeypat
     del_res = client.delete(f"/api/experiments/{exp['id']}")
     assert del_res.status_code == 200
     assert client.get("/api/experiments").json()["total"] == 0
+
+
+def test_auth_register_login_invalid_and_logout():
+    client.cookies.clear()
+    # Register new user
+    reg_res = client.post(
+        "/api/auth/register",
+        json={"full_name": "Vivek Tester", "email": "vivek@example.edu", "password": "StrongPassword99"},
+    )
+    assert reg_res.status_code == 200
+    assert reg_res.json()["user"]["email"] == "vivek@example.edu"
+    assert client.get("/api/auth/me").json()["authenticated"] is True
+
+    # Logout clears session
+    assert client.post("/api/auth/logout").status_code == 200
+    assert client.get("/api/auth/me").json()["authenticated"] is False
+    assert client.get("/api/analytics").status_code == 401
+
+    # Wrong password rejected
+    bad_login = client.post(
+        "/api/auth/login",
+        json={"email": "vivek@example.edu", "password": "WrongPassword"},
+    )
+    assert bad_login.status_code == 401
+
+    # Valid login succeeds
+    ok_login = client.post(
+        "/api/auth/login",
+        json={"email": "vivek@example.edu", "password": "StrongPassword99"},
+    )
+    assert ok_login.status_code == 200
+    assert client.get("/api/analytics").status_code == 200
